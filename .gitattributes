@@ -1,0 +1,6 @@
+# Keep `git archive` (the Elastic Beanstalk upload zip) in line with .ebignore.
+# docker-compose.yml must never ship: Beanstalk would run it instead of the Dockerfile.
+docker-compose.yml export-ignore
+.github export-ignore
+*.md export-ignore
+.gitattributes export-ignore

@@ -105,6 +105,14 @@ git commit -am "…"
 eb deploy
 ```
 
+Without the EB CLI, upload a zip in the console instead (**Elastic Beanstalk → your environment → Upload and deploy**):
+
+```bash
+git archive -o nourish.zip HEAD
+```
+
+`.gitattributes` keeps `docker-compose.yml` out of that zip. It must never be uploaded: if Beanstalk finds it, it runs Docker Compose instead of the Dockerfile, nothing listens on port 80, and CloudFront returns 504.
+
 The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push to check types, tests, lint, and the builds, including the Docker build.
 
 ## Troubleshooting
