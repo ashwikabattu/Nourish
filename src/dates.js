@@ -24,3 +24,11 @@ export function formatLong(iso) {
 export function weekdayShort(iso) {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' })
 }
+
+export function weekdayLong(iso) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'long', timeZone: 'UTC' })
+}
+
+export function formatMonthDay(iso) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { month: 'long', day: 'numeric', timeZone: 'UTC' })
+}

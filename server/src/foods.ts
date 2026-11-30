@@ -198,6 +198,8 @@ export function createFdcClient({
       ]);
       if (generic.status === 'rejected' && branded.status === 'rejected') throw generic.reason;
 
+      if (generic.status === 'fulfilled') generic.value = rankGeneric(key, generic.value);
+
       const seen = new Set<number>();
       const results: FoodResult[] = [];
       for (const settled of [generic, branded]) {
@@ -216,4 +218,28 @@ export function createFdcClient({
       return results;
     },
   };
+}
+
+// Loose plural folding so apple/apples and tomato/tomatoes compare equal.
+const singular = (word: string) => word.replace(/s$/, '').replace(/e$/, '');
+
+/**
+ * USDA relevance puts "Bananas, dehydrated, or banana powder" above "Banana, raw" for "banana".
+ * Prefer foods whose name is the search term itself, and the plain raw form of it.
+ * Ties keep USDA's order (Array.prototype.sort is stable).
+ */
+export function rankGeneric<T extends { description: string }>(query: string, foods: T[]): T[] {
+  const q = singular(query.toLowerCase());
+  const score = (food: T) => {
+    const name = food.description.toLowerCase();
+    const head = singular((name.split(',')[0] ?? '').trim());
+    let s = 0;
+    if (head === q) s += 2;
+    if (/(^|, )raw\b/.test(name)) s += 1;
+    return s;
+  };
+  return foods
+    .map((food, i) => ({ food, i, s: score(food) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map(({ food }) => food);
 }

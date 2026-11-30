@@ -5,8 +5,8 @@ const LIMIT_TEXT = 'As low as possible while eating a nutritionally adequate die
 
 function NutrientTable({ title, nutrients }) {
   return (
-    <section className="card">
-      <h2>{title}</h2>
+    <section className="section">
+      <h2 className="section-title">{title}</h2>
       <div className="table-wrap">
         <table className="dri-table">
           <thead>
@@ -61,39 +61,42 @@ export default function NeedsReport({ profile, recommendations: r, onEdit }) {
 
   return (
     <div className="needs">
-      <section className="card needs-head">
+      <header className="needs-head">
         <div>
-          <h2>Your daily needs</h2>
-          <p className="muted small">
-            {profile.sex === 'female' ? 'Female' : 'Male'} · {profile.age} years · {formatHeight(profile.heightCm, profile.units)} ·{' '}
-            {formatWeight(profile.weightKg, profile.units)} · {activity}
+          <span className="eyebrow">Your daily needs</span>
+          <h1 className="page-title">
+            {profile.sex === 'female' ? 'Female' : 'Male'}, {profile.age}
+          </h1>
+          <p className="muted">
+            {formatHeight(profile.heightCm, profile.units)} · {formatWeight(profile.weightKg, profile.units)} ·{' '}
+            {activity}
           </p>
         </div>
-        <button className="ghost small" onClick={onEdit}>
+        <button className="ghost" onClick={onEdit}>
           Edit profile
         </button>
-      </section>
+      </header>
 
       <div className="stats">
-        <div className="card stat">
-          <span className="muted small">Estimated calories</span>
+        <div className="stat">
+          <span className="stat-label">Estimated energy</span>
           <span className="big">{r.calories.toLocaleString()}</span>
           <span className="muted small">kcal per day</span>
         </div>
-        <div className="card stat">
-          <span className="muted small">Body mass index</span>
+        <div className="stat">
+          <span className="stat-label">Body mass index</span>
           <span className="big">{r.bmi.value.toFixed(1)}</span>
           <span className="muted small">{r.bmi.category}</span>
         </div>
-        <div className="card stat">
-          <span className="muted small">Water</span>
+        <div className="stat">
+          <span className="stat-label">Water</span>
           <span className="big">{macros.waterLiters} L</span>
           <span className="muted small">about {cups} cups, from food and drinks</span>
         </div>
       </div>
 
-      <section className="card">
-        <h2>Macronutrients</h2>
+      <section className="section">
+        <h2 className="section-title">Macronutrients</h2>
         <div className="table-wrap">
           <table className="dri-table">
             <tbody>
@@ -111,7 +114,7 @@ export default function NeedsReport({ profile, recommendations: r, onEdit }) {
         </div>
       </section>
 
-      <div className="grid">
+      <div className="two-col">
         <NutrientTable title="Vitamins" nutrients={r.vitamins} />
         <NutrientTable title="Minerals" nutrients={r.minerals} />
       </div>

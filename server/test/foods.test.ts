@@ -2,7 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { createPgliteDb, type Db } from '../src/db.js';
-import { createFdcClient, normalizeFood, tidyCase } from '../src/foods.js';
+import { createFdcClient, normalizeFood, rankGeneric, tidyCase } from '../src/foods.js';
 import { migrate } from '../src/migrate.js';
 
 // Trimmed copies of real FoodData Central search results.
@@ -115,6 +115,31 @@ describe('tidyCase', () => {
   it('title-cases shouting text and leaves normal text alone', () => {
     expect(tidyCase('PEANUT BUTTER (CREAMY)')).toBe('Peanut Butter (Creamy)');
     expect(tidyCase('Banana, raw')).toBe('Banana, raw');
+  });
+});
+
+describe('rankGeneric', () => {
+  const foods = (...names: string[]) => names.map((description) => ({ description }));
+  const names = (list: { description: string }[]) => list.map((f) => f.description);
+
+  it('puts the plain, raw food first', () => {
+    const ranked = rankGeneric(
+      'banana',
+      foods('Bananas, dehydrated, or banana powder', 'Banana, baked', 'Banana, raw', 'Banana chips'),
+    );
+    expect(names(ranked)).toEqual(['Banana, raw', 'Bananas, dehydrated, or banana powder', 'Banana, baked', 'Banana chips']);
+  });
+
+  it('matches plurals both ways and keeps USDA order on ties', () => {
+    expect(names(rankGeneric('apples', foods('Apple juice', 'Apples, raw, with skin', 'Apple pie')))).toEqual([
+      'Apples, raw, with skin',
+      'Apple juice',
+      'Apple pie',
+    ]);
+    expect(names(rankGeneric('tomato', foods('Tomato soup', 'Tomatoes, red, ripe, raw')))).toEqual([
+      'Tomatoes, red, ripe, raw',
+      'Tomato soup',
+    ]);
   });
 });
 

@@ -1,42 +1,49 @@
+@import '@fontsource-variable/libre-franklin/wght.css';
+
+/*
+ * Visual language: a printed Nutrition Facts label.
+ * Ink on paper, black rules instead of cards, one typeface, color only when it means something.
+ */
 :root {
-  --bg: #f6f7f4;
+  --paper: #faf8f3;
   --surface: #ffffff;
-  --text: #1d2420;
-  --muted: #6a736d;
-  --border: #e2e6e0;
-  --accent: #2f8f5b;
-  --accent-strong: #23744a;
-  --accent-soft: #e4f2e9;
-  --danger: #c2412d;
-  --protein: #3b7dd8;
-  --carbs: #d9962b;
-  --fat: #a05cc4;
-  --track: #edf0eb;
-  --radius: 12px;
+  --ink: #16140f;
+  --ink-2: #4a463d;
+  --muted: #7a7466;
+  --rule: #d9d4c7;
+  --rule-soft: #ebe7dc;
+  --track: #e8e4d8;
+  --good: #2e6b3f;
+  --good-soft: #e3ede2;
+  --bad: #b8401f;
+  --bad-soft: #f6e3dc;
+  --focus: #16140f;
 
   color-scheme: light;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-  color: var(--text);
-  background: var(--bg);
+  font-family: 'Libre Franklin Variable', 'Libre Franklin', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--paper);
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121614;
-    --surface: #1b201d;
-    --text: #e6ebe7;
-    --muted: #96a09a;
-    --border: #2c332f;
-    --accent: #4cb97c;
-    --accent-strong: #63c98f;
-    --accent-soft: #1f3529;
-    --danger: #ec7360;
-    --protein: #6ea3ee;
-    --carbs: #e6ad52;
-    --fat: #bf86de;
-    --track: #262d29;
+    --paper: #12110e;
+    --surface: #1a1915;
+    --ink: #eeebe2;
+    --ink-2: #c4bfb2;
+    --muted: #938d7e;
+    --rule: #3a372f;
+    --rule-soft: #2a2822;
+    --track: #2f2c25;
+    --good: #7cc08b;
+    --good-soft: #1f2e22;
+    --bad: #ec8463;
+    --bad-soft: #3a2119;
+    --focus: #eeebe2;
     color-scheme: dark;
   }
 }
@@ -48,14 +55,14 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg);
+  background: var(--paper);
 }
 
 h1,
 h2,
 h3 {
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 button,

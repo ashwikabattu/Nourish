@@ -25,11 +25,17 @@ export default function AuthForm({ onAuthenticated }) {
 
   return (
     <main className="auth">
-      <h1 className="brand">Nourish</h1>
-      <p className="muted">Track what you eat against your daily goals.</p>
+      <div className="auth-intro">
+        <h1 className="brand">Nourish</h1>
+        <p>
+          A food log that knows what you need. Personalized daily targets from the Dietary Reference Intakes, and
+          nutrition for 400,000+ foods from the USDA.
+        </p>
+      </div>
 
-      <form className="card auth-card" onSubmit={handleSubmit}>
-        <h2>{isLogin ? 'Sign in' : 'Create an account'}</h2>
+      <form className="facts auth-card" onSubmit={handleSubmit}>
+        <h2 className="facts-title">{isLogin ? 'Sign In' : 'Create Account'}</h2>
+        <div className="rule-heavy" />
         <label>
           Email
           <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -46,13 +52,18 @@ export default function AuthForm({ onAuthenticated }) {
           />
         </label>
         {!isLogin && <p className="hint">At least 8 characters.</p>}
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         <button className="primary" disabled={busy}>
           {busy ? 'Please wait…' : isLogin ? 'Sign in' : 'Create account'}
         </button>
+        <div className="rule-medium" />
         <button
           type="button"
-          className="link"
+          className="text-btn"
           onClick={() => {
             setMode(isLogin ? 'register' : 'login')
             setError('')

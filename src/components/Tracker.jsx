@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
-import { addDays, formatLong, todayISO } from '../dates.js'
+import { addDays, formatMonthDay, todayISO, weekdayLong } from '../dates.js'
 import DailySummary from './DailySummary.jsx'
 import EntryForm from './EntryForm.jsx'
 import EntryList from './EntryList.jsx'
@@ -64,24 +64,29 @@ export default function Tracker({ user, onSignOut }) {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <span className="brand">Nourish</span>
-        <div className="topbar-right">
-          <span className="muted small">{user.email}</span>
-          <button className="ghost small" onClick={onSignOut}>
-            Sign out
-          </button>
+      <header className="masthead">
+        <div className="masthead-row">
+          <span className="brand">Nourish</span>
+          <div className="account">
+            <span className="muted small account-email">{user.email}</span>
+            <button className="text-btn small" onClick={onSignOut}>
+              Sign out
+            </button>
+          </div>
         </div>
+        <nav className="tabs" aria-label="Sections">
+          <button className={view === 'log' ? 'on' : ''} aria-current={view === 'log'} onClick={() => setView('log')}>
+            Food log
+          </button>
+          <button
+            className={view === 'needs' ? 'on' : ''}
+            aria-current={view === 'needs'}
+            onClick={() => setView('needs')}
+          >
+            My needs
+          </button>
+        </nav>
       </header>
-
-      <nav className="tabs" aria-label="Sections">
-        <button className={view === 'log' ? 'on' : ''} aria-current={view === 'log'} onClick={() => setView('log')}>
-          Food log
-        </button>
-        <button className={view === 'needs' ? 'on' : ''} aria-current={view === 'needs'} onClick={() => setView('needs')}>
-          My needs
-        </button>
-      </nav>
 
       {error && (
         <p className="error banner" role="alert">
@@ -93,11 +98,11 @@ export default function Tracker({ user, onSignOut }) {
         !personal ? (
           <p className="loading">Loading…</p>
         ) : !hasProfile || editingProfile ? (
-          <section className="card narrow">
-            <h2>{hasProfile ? 'Edit your profile' : 'Personalize your goals'}</h2>
-            <p className="muted small intro">
-              Get daily calorie, macronutrient, vitamin, and mineral recommendations for your body, based on the
-              Dietary Reference Intakes.
+          <section className="panel narrow">
+            <h1 className="page-title">{hasProfile ? 'Edit your profile' : 'Personalize your goals'}</h1>
+            <p className="muted intro">
+              Daily calorie, macronutrient, vitamin, and mineral targets for your body, from the Dietary Reference
+              Intakes.
             </p>
             <ProfileForm
               profile={personal.profile}
@@ -114,31 +119,8 @@ export default function Tracker({ user, onSignOut }) {
         )
       ) : (
         <>
-          <nav className="date-nav" aria-label="Choose day">
-            <button className="ghost" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">
-              ‹
-            </button>
-            <div className="date-label">
-              <strong>{isToday ? 'Today' : formatLong(date)}</strong>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => e.target.value && setDate(e.target.value)}
-                aria-label="Date"
-              />
-            </div>
-            <button className="ghost" onClick={() => setDate(addDays(date, 1))} aria-label="Next day">
-              ›
-            </button>
-            {!isToday && (
-              <button className="ghost small" onClick={() => setDate(todayISO())}>
-                Today
-              </button>
-            )}
-          </nav>
-
           {personal && !hasProfile && (
-            <section className="card setup-prompt">
+            <section className="setup-prompt">
               <div>
                 <strong>Personalize your goals</strong>
                 <p className="muted small">
@@ -154,46 +136,82 @@ export default function Tracker({ user, onSignOut }) {
           {!data ? (
             <p className="loading">Loading…</p>
           ) : (
-            <main className="grid">
-              <section className="card">
-                <div className="card-head">
-                  <h2>Daily totals</h2>
-                  <button className="ghost small" onClick={() => setEditingGoals((v) => !v)}>
-                    {editingGoals ? 'Close' : 'Edit goals'}
-                  </button>
+            <>
+              <nav className="date-nav" aria-label="Choose day">
+                <div className="date-heading">
+                  <span className="eyebrow">{isToday ? 'Today' : weekdayLong(date)}</span>
+                  <h1 className="page-title">{formatMonthDay(date)}</h1>
                 </div>
-                {editingGoals ? (
-                  <GoalsForm
-                    goals={data.goals}
-                    onSaved={() => {
-                      setEditingGoals(false)
-                      refresh()
-                    }}
+                <div className="date-controls">
+                  <button className="square" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">
+                    ←
+                  </button>
+                  <input
+                    type="date"
+                    value={date}
+                    onChange={(e) => e.target.value && setDate(e.target.value)}
+                    aria-label="Date"
                   />
-                ) : (
-                  <DailySummary
-                    entries={data.entries}
-                    goals={data.goals}
-                    recommended={personal?.recommendations?.macros}
-                  />
-                )}
-              </section>
+                  <button className="square" onClick={() => setDate(addDays(date, 1))} aria-label="Next day">
+                    →
+                  </button>
+                  {!isToday && (
+                    <button className="text-btn small" onClick={() => setDate(todayISO())}>
+                      Back to today
+                    </button>
+                  )}
+                </div>
+              </nav>
+              <main className="layout">
+                <aside className="side">
+                  <section className="facts" aria-labelledby="facts-title">
+                    <h2 id="facts-title" className="facts-title">
+                      Daily Totals
+                    </h2>
+                    <p className="facts-sub">
+                      {data.entries.length} {data.entries.length === 1 ? 'item' : 'items'} logged
+                    </p>
+                    <div className="rule-heavy" />
+                    {editingGoals ? (
+                      <GoalsForm
+                        goals={data.goals}
+                        onSaved={() => {
+                          setEditingGoals(false)
+                          refresh()
+                        }}
+                      />
+                    ) : (
+                      <DailySummary
+                        entries={data.entries}
+                        goals={data.goals}
+                        recommended={personal?.recommendations?.macros}
+                      />
+                    )}
+                    <div className="rule-heavy thin" />
+                    <button className="text-btn small facts-edit" onClick={() => setEditingGoals((v) => !v)}>
+                      {editingGoals ? 'Cancel' : 'Edit goals'}
+                    </button>
+                  </section>
 
-              <section className="card">
-                <h2>Last 7 days</h2>
-                <WeekChart days={data.week} goal={data.goals.calories} selected={date} onSelect={setDate} />
-              </section>
+                  <section className="section">
+                    <h2 className="section-title">Last 7 days</h2>
+                    <WeekChart days={data.week} goal={data.goals.calories} selected={date} onSelect={setDate} />
+                  </section>
+                </aside>
 
-              <section className="card">
-                <h2>Add food</h2>
-                <EntryForm date={date} onAdded={refresh} />
-              </section>
+                <div className="main-col">
+                  <section className="section">
+                    <h2 className="section-title">Add food</h2>
+                    <EntryForm date={date} onAdded={refresh} />
+                  </section>
 
-              <section className="card">
-                <h2>Food log</h2>
-                <EntryList entries={data.entries} onDelete={handleDelete} />
-              </section>
-            </main>
+                  <section className="section">
+                    <h2 className="section-title">Log</h2>
+                    <EntryList entries={data.entries} onDelete={handleDelete} />
+                  </section>
+                </div>
+              </main>
+            </>
           )}
         </>
       )}
