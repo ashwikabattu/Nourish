@@ -2,10 +2,11 @@ import path from 'node:path';
 import express, { type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
-import { authRouter, requireAuth } from './auth.js';
+import { authRouter, requireAdmin, requireAuth } from './auth.js';
 import type { Db } from './db.js';
 import { errorHandler } from './errors.js';
 import type { FoodSearch } from './foods.js';
+import { adminRouter } from './routes/admin.js';
 import { entriesRouter } from './routes/entries.js';
 import { foodsRouter } from './routes/foods.js';
 import { goalsRouter } from './routes/goals.js';
@@ -79,6 +80,7 @@ export function createApp({ db, jwtSecret, staticDir, authRateLimit = 20, logReq
   app.use('/api/goals', auth, goalsRouter(db));
   app.use('/api/summary', auth, summaryRouter(db));
   app.use('/api/profile', auth, profileRouter(db));
+  app.use('/api/admin', auth, requireAdmin(db), adminRouter(db));
   app.use(
     '/api/foods',
     auth,

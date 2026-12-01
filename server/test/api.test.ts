@@ -264,3 +264,91 @@ describe('summary', () => {
     await request(app).get('/api/summary?from=2024-01-01&to=2026-01-01').set(auth).expect(400);
   });
 });
+
+describe('admin', () => {
+  async function signUpAdmin() {
+    const admin = await signUp();
+    await db.query(`UPDATE users SET role = 'admin' WHERE email = $1`, [admin.email]);
+    return admin;
+  }
+
+  it('new accounts are regular users and the role comes back on login and /me', async () => {
+    const { email, auth } = await signUp();
+    const login = await request(app).post('/api/auth/login').send({ email, password: 'password123' }).expect(200);
+    expect(login.body.user.role).toBe('user');
+    const me = await request(app).get('/api/auth/me').set(auth).expect(200);
+    expect(me.body.user.role).toBe('user');
+  });
+
+  it('requires sign-in, then the admin role', async () => {
+    await request(app).get('/api/admin/users').expect(401);
+    const { auth } = await signUp();
+    const res = await request(app).get('/api/admin/users').set(auth).expect(403);
+    expect(res.body.error).toBe('Admins only');
+    await request(app).get('/api/admin/stats').set(auth).expect(403);
+    await request(app).delete('/api/admin/users/1').set(auth).expect(403);
+  });
+
+  it('lists accounts with activity counts but not what they ate', async () => {
+    const admin = await signUpAdmin();
+    const member = await signUp();
+    await request(app).post('/api/entries').set(member.auth).send(oatmeal).expect(201);
+
+    const res = await request(app).get('/api/admin/users').query({ q: member.email }).set(admin.auth).expect(200);
+    expect(res.body.users).toEqual([
+      {
+        id: expect.any(Number),
+        email: member.email,
+        role: 'user',
+        createdAt: expect.any(String),
+        hasProfile: false,
+        entryCount: 1,
+        lastActiveAt: expect.any(String),
+      },
+    ]);
+    expect(JSON.stringify(res.body)).not.toContain('Oatmeal');
+  });
+
+  it('reports site-wide stats', async () => {
+    const admin = await signUpAdmin();
+    const res = await request(app).get('/api/admin/stats').set(admin.auth).expect(200);
+    expect(res.body.stats).toMatchObject({ users: expect.any(Number), admins: expect.any(Number), entries: expect.any(Number) });
+    expect(res.body.stats.admins).toBeGreaterThanOrEqual(1);
+  });
+
+  it('promotes and demotes, and the change applies to existing tokens right away', async () => {
+    const admin = await signUpAdmin();
+    const member = await signUp();
+    const { rows } = await db.query<{ id: number }>('SELECT id FROM users WHERE email = $1', [member.email]);
+    const id = rows[0]!.id;
+
+    await request(app).patch(`/api/admin/users/${id}`).set(admin.auth).send({ role: 'admin' }).expect(200);
+    await request(app).get('/api/admin/stats').set(member.auth).expect(200);
+
+    await request(app).patch(`/api/admin/users/${id}`).set(admin.auth).send({ role: 'user' }).expect(200);
+    await request(app).get('/api/admin/stats').set(member.auth).expect(403);
+
+    await request(app).patch(`/api/admin/users/${id}`).set(admin.auth).send({ role: 'owner' }).expect(400);
+  });
+
+  it("won't let an admin change their own role or delete themselves", async () => {
+    const admin = await signUpAdmin();
+    const me = await request(app).get('/api/auth/me').set(admin.auth).expect(200);
+    const id = me.body.user.id;
+    await request(app).patch(`/api/admin/users/${id}`).set(admin.auth).send({ role: 'user' }).expect(400);
+    await request(app).delete(`/api/admin/users/${id}`).set(admin.auth).expect(400);
+  });
+
+  it('deletes an account along with its data', async () => {
+    const admin = await signUpAdmin();
+    const member = await signUp();
+    await request(app).post('/api/entries').set(member.auth).send(oatmeal).expect(201);
+    const me = await request(app).get('/api/auth/me').set(member.auth).expect(200);
+
+    await request(app).delete(`/api/admin/users/${me.body.user.id}`).set(admin.auth).expect(204);
+    await request(app).get('/api/auth/me').set(member.auth).expect(401);
+    const { rows } = await db.query('SELECT 1 FROM food_entries WHERE user_id = $1', [me.body.user.id]);
+    expect(rows).toEqual([]);
+    await request(app).delete(`/api/admin/users/${me.body.user.id}`).set(admin.auth).expect(404);
+  });
+});

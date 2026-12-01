@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { api } from '../api.js'
+import { useState, type FormEvent } from 'react'
+import { api, errorMessage } from '../api'
+import type { User } from '../types'
 
-export default function AuthForm({ onAuthenticated }) {
-  const [mode, setMode] = useState('login')
+export default function AuthForm({ onAuthenticated }: { onAuthenticated: (user: User) => void }) {
+  const [mode, setMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -10,7 +11,7 @@ export default function AuthForm({ onAuthenticated }) {
 
   const isLogin = mode === 'login'
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
     setError('')
@@ -18,7 +19,7 @@ export default function AuthForm({ onAuthenticated }) {
       const user = isLogin ? await api.login(email, password) : await api.register(email, password)
       onAuthenticated(user)
     } catch (err) {
-      setError(err.message)
+      setError(errorMessage(err))
       setBusy(false)
     }
   }

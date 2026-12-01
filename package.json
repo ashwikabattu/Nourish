@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "npm --prefix server run dev",
-    "build": "vite build",
+    "build": "tsc && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "npm --prefix server test",
-    "setup": "npm install && npm --prefix server install"
+    "setup": "npm install && npm --prefix server install",
+    "typecheck": "tsc"
   },
   "dependencies": {
     "@fontsource-variable/libre-franklin": "5.3.0",
@@ -26,6 +27,8 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.74.0",
     "vite": "^7.3.1"
   }
 }

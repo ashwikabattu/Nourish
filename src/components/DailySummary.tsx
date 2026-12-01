@@ -1,22 +1,27 @@
-const MACROS = [
+import type { Entry, Goals, MacroRecommendations } from '../types'
+
+type MacroKey = 'protein' | 'carbs' | 'fat'
+type Status = 'met' | 'over' | ''
+
+const MACROS: { key: MacroKey; label: string; minimum?: boolean }[] = [
   // Protein's goal is a minimum, so reaching or passing it is good, not "over".
   { key: 'protein', label: 'Protein', minimum: true },
   { key: 'carbs', label: 'Carbohydrate' },
   { key: 'fat', label: 'Fat' },
 ]
 
-function round(n) {
+function round(n: number) {
   return Math.round(n * 10) / 10
 }
 
 /** 'met' (minimum reached), 'over' (limit passed), or '' (still in progress). */
-function statusOf(value, goal, minimum) {
+function statusOf(value: number, goal: number, minimum: boolean): Status {
   if (goal <= 0) return ''
   if (minimum) return value >= goal ? 'met' : ''
   return value > goal ? 'over' : ''
 }
 
-function Bar({ value, goal, status }) {
+function Bar({ value, goal, status }: { value: number; goal: number; status: Status }) {
   const pct = goal > 0 ? Math.min(100, (value / goal) * 100) : 0
   return (
     <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={round(value)}>
@@ -25,14 +30,20 @@ function Bar({ value, goal, status }) {
   )
 }
 
-function recommendedText(key, recommended) {
-  if (!recommended) return null
+function recommendedText(key: MacroKey, recommended: MacroRecommendations) {
+  if (key === 'protein') return `Recommended: at least ${recommended.protein} g`
   const r = recommended[key]
-  if (key === 'protein') return `Recommended: at least ${r} g`
   return `Recommended: ${r.min}–${r.max} g`
 }
 
-export default function DailySummary({ entries, goals, recommended }) {
+interface Props {
+  entries: Entry[]
+  goals: Goals
+  /** From the user's profile, if they've filled it in. */
+  recommended?: MacroRecommendations
+}
+
+export default function DailySummary({ entries, goals, recommended }: Props) {
   const totals = entries.reduce(
     (t, e) => ({
       calories: t.calories + e.calories,
@@ -63,7 +74,7 @@ export default function DailySummary({ entries, goals, recommended }) {
       <div className="facts-dv">% of goal</div>
 
       {MACROS.map(({ key, label, minimum }) => {
-        const status = statusOf(totals[key], goals[key], minimum)
+        const status = statusOf(totals[key], goals[key], Boolean(minimum))
         const pct = goals[key] > 0 ? Math.round((totals[key] / goals[key]) * 100) : 0
         return (
           <div key={key} className="facts-row">

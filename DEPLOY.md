@@ -98,6 +98,16 @@ With CloudFront in front there are two proxies, CloudFront and Beanstalk's nginx
 eb setenv TRUST_PROXY=2
 ```
 
+## Make yourself an admin
+
+Sign up on the live site first. Then open a shell on the instance (**EC2 → Instances → select the instance → Connect → Session Manager**) and run:
+
+```bash
+sudo docker exec $(sudo docker ps -q | head -1) node dist/scripts/set-role.js you@example.com admin
+```
+
+Sign out and back in, and an **Admin** tab appears. From there you can make other people admins without the command line.
+
 ## Shipping updates
 
 ```bash

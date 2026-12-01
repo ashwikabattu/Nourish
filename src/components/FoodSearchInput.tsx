@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { api } from '../api.js'
+import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { api, errorMessage } from '../api'
+import type { Food } from '../types'
 
 const MIN_CHARS = 2
 const DEBOUNCE_MS = 350
@@ -8,9 +9,17 @@ const DEBOUNCE_MS = 350
  * Text input for the food name that suggests matches from the USDA food database.
  * Typing a name that isn't in the list still works; the user just enters nutrition by hand.
  */
-export default function FoodSearchInput({ value, onChange, onSelect, searchEnabled }) {
-  const [results, setResults] = useState([])
-  const [status, setStatus] = useState('idle') // idle | loading | done | error
+interface Props {
+  value: string
+  onChange: (value: string) => void
+  onSelect: (food: Food) => void
+  /** Off once a food is picked, so editing its name doesn't search again. */
+  searchEnabled: boolean
+}
+
+export default function FoodSearchInput({ value, onChange, onSelect, searchEnabled }: Props) {
+  const [results, setResults] = useState<Food[]>([])
+  const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [message, setMessage] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
@@ -33,17 +42,17 @@ export default function FoodSearchInput({ value, onChange, onSelect, searchEnabl
           setActive(-1)
           setStatus('done')
         })
-        .catch((err) => {
+        .catch((err: unknown) => {
           if (requestId !== latest.current) return
           setResults([])
-          setMessage(err.message)
+          setMessage(errorMessage(err))
           setStatus('error')
         })
     }, DEBOUNCE_MS)
     return () => clearTimeout(timer)
   }, [query, shouldSearch])
 
-  function handleChange(e) {
+  function handleChange(e: ChangeEvent<HTMLInputElement>) {
     onChange(e.target.value)
     setOpen(true)
     if (e.target.value.trim().length < MIN_CHARS) {
@@ -53,7 +62,7 @@ export default function FoodSearchInput({ value, onChange, onSelect, searchEnabl
     }
   }
 
-  function choose(food) {
+  function choose(food: Food) {
     latest.current++
     setOpen(false)
     setResults([])
@@ -61,7 +70,7 @@ export default function FoodSearchInput({ value, onChange, onSelect, searchEnabl
     onSelect(food)
   }
 
-  function handleKeyDown(e) {
+  function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (!open || results.length === 0) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -69,7 +78,7 @@ export default function FoodSearchInput({ value, onChange, onSelect, searchEnabl
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setActive((i) => (i <= 0 ? results.length - 1 : i - 1))
-    } else if (e.key === 'Enter' && active >= 0) {
+    } else if (e.key === 'Enter' && results[active]) {
       e.preventDefault()
       choose(results[active])
     } else if (e.key === 'Escape') {

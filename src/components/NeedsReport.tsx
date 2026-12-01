@@ -1,9 +1,10 @@
-import { formatHeight, formatNumber, formatWeight } from '../units.js'
-import { ACTIVITY_LEVELS } from '../activity.js'
+import { ACTIVITY_LEVELS } from '../activity'
+import type { Nutrient, Profile, Recommendations } from '../types'
+import { formatHeight, formatNumber, formatWeight } from '../units'
 
 const LIMIT_TEXT = 'As low as possible while eating a nutritionally adequate diet'
 
-function NutrientTable({ title, nutrients }) {
+function NutrientTable({ title, nutrients }: { title: string; nutrients: Nutrient[] }) {
   return (
     <section className="section">
       <h2 className="section-title">{title}</h2>
@@ -42,12 +43,18 @@ function NutrientTable({ title, nutrients }) {
   )
 }
 
-export default function NeedsReport({ profile, recommendations: r, onEdit }) {
+interface Props {
+  profile: Profile
+  recommendations: Recommendations
+  onEdit: () => void
+}
+
+export default function NeedsReport({ profile, recommendations: r, onEdit }: Props) {
   const activity = ACTIVITY_LEVELS.find((a) => a.value === profile.activity)?.label
   const { macros } = r
   const cups = Math.round(macros.waterLiters * 4.227)
 
-  const macroRows = [
+  const macroRows: [name: string, value: string, note?: string][] = [
     ['Carbohydrate', `${macros.carbs.min}–${macros.carbs.max} g`, '45–65% of calories'],
     ['Fiber', `${macros.fiber} g`, '14 g per 1,000 kcal'],
     ['Protein', `${macros.protein} g`, 'Minimum: 0.8 g per kg of body weight'],

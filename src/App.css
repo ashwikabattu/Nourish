@@ -1115,3 +1115,162 @@ label.checkbox input {
 .facts-pct span {
   margin-right: 3px;
 }
+
+/* ---------- admin ---------- */
+.admin {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.admin-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-toolbar .section-title {
+  flex: 1;
+}
+
+.admin-toolbar input {
+  width: 260px;
+  margin-bottom: 10px;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.admin-table th {
+  text-align: left;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 700;
+  padding: 0 0 6px 16px;
+}
+
+.admin-table td {
+  padding: 11px 0 11px 16px;
+  border-top: 1px solid var(--rule-soft);
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.admin-table th:first-child,
+.admin-table td:first-child {
+  padding-left: 0;
+}
+
+.admin-table .num {
+  text-align: right;
+}
+
+.admin-email {
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.admin-email .note {
+  font-weight: 400;
+}
+
+.you {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  vertical-align: 1px;
+}
+
+.role {
+  font-weight: 600;
+}
+
+.role.admin {
+  font-weight: 800;
+}
+
+.admin-actions {
+  text-align: right;
+}
+
+.admin-actions button + button {
+  margin-left: 14px;
+}
+
+button.text-btn.danger {
+  color: var(--bad);
+}
+
+@media (max-width: 640px) {
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .admin-toolbar input {
+    width: 100%;
+    margin: 12px 0 4px;
+  }
+  /* Each account becomes a stacked card: email, then "User · 7 foods · Today", then actions. */
+  .admin-table thead,
+  .admin-table .col-joined {
+    display: none;
+  }
+  .admin-table,
+  .admin-table tbody {
+    display: block;
+  }
+  .admin-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    padding: 12px 0;
+    border-top: 1px solid var(--rule-soft);
+  }
+  .admin-table td {
+    padding: 0;
+    border: 0;
+  }
+  .admin-table .admin-email {
+    flex-basis: 100%;
+    margin-bottom: 2px;
+  }
+  .admin-table .col-foods::before,
+  .admin-table .col-last::before {
+    content: '·';
+    margin: 0 7px;
+    color: var(--muted);
+  }
+  .admin-table .col-foods::after {
+    content: ' foods';
+  }
+  .admin-table .col-foods,
+  .admin-table .col-last {
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+  .admin-table .admin-actions {
+    flex-basis: 100%;
+    text-align: left;
+  }
+  .admin-table .admin-actions:not(:empty) {
+    margin-top: 8px;
+  }
+}
+
+.admin > * {
+  min-width: 0;
+}

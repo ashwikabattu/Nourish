@@ -1,4 +1,6 @@
-export const ACTIVITY_LEVELS = [
+import type { ActivityLevel } from './types'
+
+export const ACTIVITY_LEVELS: { value: ActivityLevel; label: string; description: string }[] = [
   { value: 'inactive', label: 'Inactive', description: 'Daily living only, like housework or walking to the car.' },
   {
     value: 'low_active',
