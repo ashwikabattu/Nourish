@@ -1,61 +1,92 @@
-import { useState } from 'react'
-import { api } from '../api.js'
-import { ACTIVITY_LEVELS } from '../activity.js'
-import { CM_PER_INCH, KG_PER_LB, bmiOf, cmToFeetInches, kgToLb } from '../units.js'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { api, errorMessage } from '../api'
+import { ACTIVITY_LEVELS } from '../activity'
+import type { ActivityLevel, Personalized, Profile, Sex, Units } from '../types'
+import { CM_PER_INCH, KG_PER_LB, bmiOf, cmToFeetInches, kgToLb } from '../units'
 
-function toFields(profile) {
-  const units = profile?.units ?? 'imperial'
-  if (!profile) return { sex: '', age: '', units, feet: '', inches: '', cm: '', lb: '', kg: '', activity: '' }
-  const { feet, inches } = cmToFeetInches(profile.heightCm)
+/** Form state. Every box is a string so it can be blank while the user types. */
+interface Fields {
+  sex: Sex | ''
+  age: string
+  units: Units
+  feet: string
+  inches: string
+  cm: string
+  lb: string
+  kg: string
+  activity: ActivityLevel | ''
+}
+
+/** Height and weight written out in both unit systems. */
+function measureFields(heightCm: number, weightKg: number) {
+  const { feet, inches } = cmToFeetInches(heightCm)
+  return {
+    feet: String(feet),
+    inches: String(inches),
+    cm: String(Math.round(heightCm * 10) / 10),
+    lb: String(kgToLb(weightKg)),
+    kg: String(Math.round(weightKg * 10) / 10),
+  }
+}
+
+function toFields(profile: Profile | null): Fields {
+  if (!profile) {
+    return { sex: '', age: '', units: 'imperial', feet: '', inches: '', cm: '', lb: '', kg: '', activity: '' }
+  }
   return {
     sex: profile.sex,
     age: String(profile.age),
-    units,
-    feet: String(feet),
-    inches: String(inches),
-    cm: String(Math.round(profile.heightCm * 10) / 10),
-    lb: String(kgToLb(profile.weightKg)),
-    kg: String(Math.round(profile.weightKg * 10) / 10),
+    units: profile.units,
+    ...measureFields(profile.heightCm, profile.weightKg),
     activity: profile.activity,
   }
 }
 
-const num = (v) => (v === '' ? null : Number(v))
+const UNIT_CHOICES: [Units, string][] = [
+  ['imperial', 'ft / lb'],
+  ['metric', 'cm / kg'],
+]
+const SEXES: Sex[] = ['female', 'male']
 
-function heightCm(f) {
+const num = (v: string) => (v === '' ? null : Number(v))
+
+function heightCm(f: Fields) {
   if (f.units === 'metric') return num(f.cm)
   if (f.feet === '' || f.inches === '') return null // a blank inches box must not silently mean 0
   return (Number(f.feet || 0) * 12 + Number(f.inches || 0)) * CM_PER_INCH
 }
 
-function weightKg(f) {
+function weightKg(f: Fields) {
   if (f.units === 'metric') return num(f.kg)
   return f.lb === '' ? null : Number(f.lb) * KG_PER_LB
 }
 
-export default function ProfileForm({ profile, onSaved, onCancel }) {
+interface Props {
+  profile: Profile | null
+  onSaved: (result: Personalized) => void
+  /** Omit when there's nothing to go back to (first-time setup). */
+  onCancel?: () => void
+}
+
+export default function ProfileForm({ profile, onSaved, onCancel }: Props) {
   const [f, setF] = useState(() => toFields(profile))
   const [applyToGoals, setApplyToGoals] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const set = (key) => (e) => setF((prev) => ({ ...prev, [key]: e.target.value }))
+  const set = (key: keyof Fields) => (e: ChangeEvent<HTMLInputElement>) =>
+    setF((prev) => ({ ...prev, [key]: e.target.value }))
 
-  function switchUnits(units) {
+  function switchUnits(units: Units) {
     if (units === f.units) return
     const cm = heightCm(f)
     const kg = weightKg(f)
-    const converted = toFields({
-      ...profile,
-      units,
-      heightCm: cm ?? 0,
-      weightKg: kg ?? 0,
-    })
+    const converted = measureFields(cm ?? 0, kg ?? 0)
     // Keep what the user typed in the other units if it still describes the same height/weight,
     // so flipping back and forth doesn't drift (89 lb -> 40.4 kg -> 89.1 lb).
     const target = { ...f, units }
-    const toInches = (n) => Math.round((n ?? 0) / CM_PER_INCH)
-    const toTenths = (n) => Math.round((n ?? 0) * 10)
+    const toInches = (n: number | null) => Math.round((n ?? 0) / CM_PER_INCH)
+    const toTenths = (n: number | null) => Math.round((n ?? 0) * 10)
     const keepHeight = cm && toInches(heightCm(target)) === toInches(cm)
     const keepWeight = kg && toTenths(weightKg(target)) === toTenths(kg)
     setF((prev) => ({
@@ -66,7 +97,7 @@ export default function ProfileForm({ profile, onSaved, onCancel }) {
     }))
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (f.units === 'imperial' && Number(f.inches) >= 12) {
       setError('Inches must be between 0 and 11')
@@ -86,7 +117,7 @@ export default function ProfileForm({ profile, onSaved, onCancel }) {
       })
       onSaved(result)
     } catch (err) {
-      setError(err.message)
+      setError(errorMessage(err))
       setBusy(false)
     }
   }
@@ -99,7 +130,7 @@ export default function ProfileForm({ profile, onSaved, onCancel }) {
       <fieldset>
         <legend>Sex</legend>
         <div className="segmented">
-          {['female', 'male'].map((s) => (
+          {SEXES.map((s) => (
             <label key={s} className={f.sex === s ? 'on' : ''}>
               <input type="radio" name="sex" value={s} checked={f.sex === s} onChange={set('sex')} required />
               {s === 'female' ? 'Female' : 'Male'}
@@ -119,10 +150,7 @@ export default function ProfileForm({ profile, onSaved, onCancel }) {
         <fieldset>
           <legend>Units</legend>
           <div className="segmented">
-            {[
-              ['imperial', 'ft / lb'],
-              ['metric', 'cm / kg'],
-            ].map(([u, label]) => (
+            {UNIT_CHOICES.map(([u, label]) => (
               <label key={u} className={f.units === u ? 'on' : ''}>
                 <input type="radio" name="units" value={u} checked={f.units === u} onChange={() => switchUnits(u)} />
                 {label}

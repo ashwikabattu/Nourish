@@ -1,13 +1,15 @@
-const MEALS = [
+import type { Entry, Meal } from '../types'
+
+const MEALS: { key: Meal; label: string }[] = [
   { key: 'breakfast', label: 'Breakfast' },
   { key: 'lunch', label: 'Lunch' },
   { key: 'dinner', label: 'Dinner' },
   { key: 'snack', label: 'Snacks' },
 ]
 
-const g = (n) => Math.round(n * 10) / 10
+const g = (n: number) => Math.round(n * 10) / 10
 
-export default function EntryList({ entries, onDelete }) {
+export default function EntryList({ entries, onDelete }: { entries: Entry[]; onDelete: (id: number) => void }) {
   if (entries.length === 0) {
     return <p className="muted empty">Nothing logged for this day yet. Search for a food above to start.</p>
   }

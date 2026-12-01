@@ -10,7 +10,8 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "set-role": "tsx --env-file-if-exists=.env src/scripts/set-role.ts"
   },
   "type": "module",
   "dependencies": {

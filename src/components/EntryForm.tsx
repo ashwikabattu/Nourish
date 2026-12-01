@@ -1,10 +1,30 @@
-import { useState } from 'react'
-import { api } from '../api.js'
-import FoodSearchInput from './FoodSearchInput.jsx'
+import { useState, type FormEvent } from 'react'
+import { api, errorMessage } from '../api'
+import type { Food, Meal, Portion } from '../types'
+import FoodSearchInput from './FoodSearchInput'
 
-const EMPTY = { name: '', meal: 'breakfast', calories: '', protein: '', carbs: '', fat: '' }
+/** Form state. Numbers stay strings while editing so a field can be blank. */
+interface Fields {
+  name: string
+  meal: Meal
+  calories: string
+  protein: string
+  carbs: string
+  fat: string
+}
 
-function NumberField({ label, unit, value, onChange, required, integer }) {
+const EMPTY: Fields = { name: '', meal: 'breakfast', calories: '', protein: '', carbs: '', fat: '' }
+
+interface NumberFieldProps {
+  label: string
+  unit: string
+  value: string
+  onChange: (value: string) => void
+  required?: boolean
+  integer?: boolean
+}
+
+function NumberField({ label, unit, value, onChange, required, integer }: NumberFieldProps) {
   return (
     <label>
       {label}
@@ -25,13 +45,13 @@ function NumberField({ label, unit, value, onChange, required, integer }) {
 }
 
 /** Portion choices for a food: its listed portions, plus plain grams (or ml). */
-function portionOptions(food) {
+function portionOptions(food: Food): Portion[] {
   return [...food.portions, { label: food.baseUnit, amount: 1 }]
 }
 
-function scaledNutrition(food, quantity, portion) {
+function scaledNutrition(food: Food, quantity: string, portion: Portion) {
   const amount = (Number(quantity) || 0) * portion.amount
-  const scale = (n, digits) => {
+  const scale = (n: number, digits: number) => {
     const f = 10 ** digits
     return String(Math.round(((n * amount) / 100) * f) / f)
   }
@@ -43,33 +63,39 @@ function scaledNutrition(food, quantity, portion) {
   }
 }
 
-export default function EntryForm({ date, onAdded }) {
-  const [form, setForm] = useState(EMPTY)
-  const [food, setFood] = useState(null) // selected USDA food, if any
+export default function EntryForm({ date, onAdded }: { date: string; onAdded: () => void }) {
+  const [form, setForm] = useState<Fields>(EMPTY)
+  const [food, setFood] = useState<Food | null>(null) // selected USDA food, if any
   const [quantity, setQuantity] = useState('1')
   const [portionIndex, setPortionIndex] = useState(0)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
-  const num = (v) => (v === '' ? 0 : Number(v))
+  const set =
+    <K extends keyof Fields>(key: K) =>
+    (value: Fields[K]) =>
+      setForm((f) => ({ ...f, [key]: value }))
+  const num = (v: string) => (v === '' ? 0 : Number(v))
 
-  function selectFood(selected) {
+  function selectFood(selected: Food) {
     const options = portionOptions(selected)
     // Default to the food's first listed portion; otherwise 100 g.
     const index = selected.portions.length > 0 ? 0 : options.length - 1
+    const portion = options[index]!
     const qty = selected.portions.length > 0 ? '1' : '100'
     const name = selected.brand ? `${selected.name} (${selected.brand})` : selected.name
     setFood(selected)
     setPortionIndex(index)
     setQuantity(qty)
-    setForm((f) => ({ ...f, name: name.slice(0, 100), ...scaledNutrition(selected, qty, options[index]) }))
+    setForm((f) => ({ ...f, name: name.slice(0, 100), ...scaledNutrition(selected, qty, portion) }))
   }
 
-  function changeServing(nextQuantity, nextIndex) {
+  function changeServing(nextQuantity: string, nextIndex: number) {
+    const portion = food && portionOptions(food)[nextIndex]
+    if (!food || !portion) return
     setQuantity(nextQuantity)
     setPortionIndex(nextIndex)
-    setForm((f) => ({ ...f, ...scaledNutrition(food, nextQuantity, portionOptions(food)[nextIndex]) }))
+    setForm((f) => ({ ...f, ...scaledNutrition(food, nextQuantity, portion) }))
   }
 
   function clearFood() {
@@ -77,7 +103,7 @@ export default function EntryForm({ date, onAdded }) {
     setForm((f) => ({ ...EMPTY, meal: f.meal }))
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
     setError('')
@@ -95,7 +121,7 @@ export default function EntryForm({ date, onAdded }) {
       setForm((f) => ({ ...EMPTY, meal: f.meal }))
       onAdded()
     } catch (err) {
-      setError(err.message)
+      setError(errorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -110,7 +136,7 @@ export default function EntryForm({ date, onAdded }) {
         </label>
         <label>
           Meal
-          <select value={form.meal} onChange={(e) => set('meal')(e.target.value)}>
+          <select value={form.meal} onChange={(e) => set('meal')(e.target.value as Meal)}>
             <option value="breakfast">Breakfast</option>
             <option value="lunch">Lunch</option>
             <option value="dinner">Dinner</option>

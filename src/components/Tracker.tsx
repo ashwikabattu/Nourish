@@ -1,19 +1,30 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api.js'
-import { addDays, formatMonthDay, todayISO, weekdayLong } from '../dates.js'
-import DailySummary from './DailySummary.jsx'
-import EntryForm from './EntryForm.jsx'
-import EntryList from './EntryList.jsx'
-import GoalsForm from './GoalsForm.jsx'
-import NeedsReport from './NeedsReport.jsx'
-import ProfileForm from './ProfileForm.jsx'
-import WeekChart from './WeekChart.jsx'
+import { api, errorMessage } from '../api'
+import { addDays, formatMonthDay, todayISO, weekdayLong } from '../dates'
+import type { DayTotals, Entry, Goals, Personalized, ProfileResponse, User } from '../types'
+import AdminPanel from './AdminPanel'
+import DailySummary from './DailySummary'
+import EntryForm from './EntryForm'
+import EntryList from './EntryList'
+import GoalsForm from './GoalsForm'
+import NeedsReport from './NeedsReport'
+import ProfileForm from './ProfileForm'
+import WeekChart from './WeekChart'
 
-export default function Tracker({ user, onSignOut }) {
-  const [view, setView] = useState('log') // 'log' | 'needs'
+type View = 'log' | 'needs' | 'admin'
+
+/** Everything the log view shows for the selected day. */
+interface DayData {
+  entries: Entry[]
+  goals: Goals
+  week: DayTotals[]
+}
+
+export default function Tracker({ user, onSignOut }: { user: User; onSignOut: () => void }) {
+  const [view, setView] = useState<View>('log')
   const [date, setDate] = useState(todayISO)
-  const [data, setData] = useState(null) // { entries, goals, week } for `date`
-  const [personal, setPersonal] = useState(null) // { profile, recommendations } or { profile: null }
+  const [data, setData] = useState<DayData | null>(null)
+  const [personal, setPersonal] = useState<ProfileResponse | null>(null)
   const [editingProfile, setEditingProfile] = useState(false)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0) // bump to refetch after a change
@@ -29,8 +40,8 @@ export default function Tracker({ user, onSignOut }) {
         setData({ entries, goals: summary.goals, week: summary.days })
         setError('')
       })
-      .catch((err) => {
-        if (!cancelled) setError(err.message)
+      .catch((err: unknown) => {
+        if (!cancelled) setError(errorMessage(err))
       })
     return () => {
       cancelled = true
@@ -41,19 +52,19 @@ export default function Tracker({ user, onSignOut }) {
     api
       .getProfile()
       .then(setPersonal)
-      .catch((err) => setError(err.message))
+      .catch((err: unknown) => setError(errorMessage(err)))
   }, [])
 
-  async function handleDelete(id) {
+  async function handleDelete(id: number) {
     try {
       await api.deleteEntry(id)
       refresh()
     } catch (err) {
-      setError(err.message)
+      setError(errorMessage(err))
     }
   }
 
-  function handleProfileSaved({ profile, recommendations }) {
+  function handleProfileSaved({ profile, recommendations }: Personalized) {
     setPersonal({ profile, recommendations })
     setEditingProfile(false)
     refresh() // goals may have changed
@@ -85,6 +96,16 @@ export default function Tracker({ user, onSignOut }) {
           >
             My needs
           </button>
+          {/* Only a convenience: the server checks the role on every admin request. */}
+          {user.role === 'admin' && (
+            <button
+              className={view === 'admin' ? 'on' : ''}
+              aria-current={view === 'admin'}
+              onClick={() => setView('admin')}
+            >
+              Admin
+            </button>
+          )}
         </nav>
       </header>
 
@@ -94,10 +115,12 @@ export default function Tracker({ user, onSignOut }) {
         </p>
       )}
 
-      {view === 'needs' ? (
+      {view === 'admin' ? (
+        <AdminPanel currentUserId={user.id} />
+      ) : view === 'needs' ? (
         !personal ? (
           <p className="loading">Loading…</p>
-        ) : !hasProfile || editingProfile ? (
+        ) : !personal.profile || editingProfile ? (
           <section className="panel narrow">
             <h1 className="page-title">{hasProfile ? 'Edit your profile' : 'Personalize your goals'}</h1>
             <p className="muted intro">
@@ -107,7 +130,7 @@ export default function Tracker({ user, onSignOut }) {
             <ProfileForm
               profile={personal.profile}
               onSaved={handleProfileSaved}
-              onCancel={hasProfile ? () => setEditingProfile(false) : null}
+              onCancel={hasProfile ? () => setEditingProfile(false) : undefined}
             />
           </section>
         ) : (

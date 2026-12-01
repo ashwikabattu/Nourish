@@ -37,9 +37,13 @@ export async function verifyPassword(password: string, stored: string): Promise<
 // same time either way and doesn't reveal which emails have accounts.
 const dummyHash = hashPassword(randomBytes(16).toString('hex'));
 
+export const ROLES = ['user', 'admin'] as const;
+export type Role = (typeof ROLES)[number];
+
 interface UserRow {
   id: number;
   email: string;
+  role: Role;
 }
 
 export function authRouter(db: Db, jwtSecret: string): Router {
@@ -55,7 +59,7 @@ export function authRouter(db: Db, jwtSecret: string): Router {
       const { rows } = await tx.query<UserRow>(
         `INSERT INTO users (email, password_hash) VALUES ($1, $2)
          ON CONFLICT (email) DO NOTHING
-         RETURNING id, email`,
+         RETURNING id, email, role`,
         [email, passwordHash],
       );
       const created = rows[0];
@@ -70,19 +74,19 @@ export function authRouter(db: Db, jwtSecret: string): Router {
   router.post('/login', async (req, res) => {
     const { email, password } = credentialsSchema.parse(req.body);
     const { rows } = await db.query<UserRow & { password_hash: string }>(
-      'SELECT id, email, password_hash FROM users WHERE email = $1',
+      'SELECT id, email, role, password_hash FROM users WHERE email = $1',
       [email],
     );
     const row = rows[0];
     const ok = await verifyPassword(password, row?.password_hash ?? (await dummyHash));
     if (!row || !ok) throw new HttpError(401, 'Invalid email or password');
 
-    const user = { id: row.id, email: row.email };
+    const user = { id: row.id, email: row.email, role: row.role };
     res.json({ token: issueToken(user), user });
   });
 
   router.get('/me', requireAuth(jwtSecret), async (req, res) => {
-    const { rows } = await db.query<UserRow>('SELECT id, email FROM users WHERE id = $1', [req.userId]);
+    const { rows } = await db.query<UserRow>('SELECT id, email, role FROM users WHERE id = $1', [req.userId]);
     if (!rows[0]) throw new HttpError(401, 'Account no longer exists');
     res.json({ user: rows[0] });
   });
@@ -112,4 +116,18 @@ export function requireAuth(jwtSecret: string): RequestHandler {
 export function userIdOf(req: Express.Request): number {
   if (req.userId === undefined) throw new HttpError(401, 'Sign in required');
   return req.userId;
+}
+
+/**
+ * Lets only admins through. Mount after requireAuth. The role is read from the
+ * database on every request rather than trusted from the token, so demoting or
+ * deleting an admin takes effect immediately instead of when their token expires.
+ */
+export function requireAdmin(db: Db): RequestHandler {
+  return async (req, _res, next) => {
+    const { rows } = await db.query<{ role: Role }>('SELECT role FROM users WHERE id = $1', [userIdOf(req)]);
+    if (!rows[0]) throw new HttpError(401, 'Account no longer exists');
+    if (rows[0].role !== 'admin') throw new HttpError(403, 'Admins only');
+    next();
+  };
 }

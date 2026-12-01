@@ -1,6 +1,14 @@
-import { weekdayShort } from '../dates.js'
+import { weekdayShort } from '../dates'
+import type { DayTotals } from '../types'
 
-export default function WeekChart({ days, goal, selected, onSelect }) {
+interface Props {
+  days: DayTotals[]
+  goal: number
+  selected: string
+  onSelect: (date: string) => void
+}
+
+export default function WeekChart({ days, goal, selected, onSelect }: Props) {
   const max = Math.max(goal, ...days.map((d) => d.calories)) * 1.1
   const goalPct = (goal / max) * 100
 

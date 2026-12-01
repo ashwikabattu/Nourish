@@ -1,27 +1,40 @@
-import { useState } from 'react'
-import { api } from '../api.js'
+import { useState, type FormEvent } from 'react'
+import { api, errorMessage } from '../api'
+import type { Goals } from '../types'
 
-const FIELDS = [
+const FIELDS: { key: keyof Goals; label: string; unit: string; step: string }[] = [
   { key: 'calories', label: 'Calories', unit: 'kcal', step: '1' },
   { key: 'protein', label: 'Protein', unit: 'g', step: '0.1' },
   { key: 'carbs', label: 'Carbs', unit: 'g', step: '0.1' },
   { key: 'fat', label: 'Fat', unit: 'g', step: '0.1' },
 ]
 
-export default function GoalsForm({ goals, onSaved }) {
-  const [form, setForm] = useState(() => Object.fromEntries(FIELDS.map(({ key }) => [key, String(goals[key])])))
+type GoalsFields = Record<keyof Goals, string>
+
+export default function GoalsForm({ goals, onSaved }: { goals: Goals; onSaved: () => void }) {
+  const [form, setForm] = useState<GoalsFields>(() => ({
+    calories: String(goals.calories),
+    protein: String(goals.protein),
+    carbs: String(goals.carbs),
+    fat: String(goals.fat),
+  }))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
     setError('')
     try {
-      await api.updateGoals(Object.fromEntries(FIELDS.map(({ key }) => [key, Number(form[key])])))
+      await api.updateGoals({
+        calories: Number(form.calories),
+        protein: Number(form.protein),
+        carbs: Number(form.carbs),
+        fat: Number(form.fat),
+      })
       onSaved()
     } catch (err) {
-      setError(err.message)
+      setError(errorMessage(err))
       setBusy(false)
     }
   }
