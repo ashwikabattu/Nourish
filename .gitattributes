@@ -4,3 +4,6 @@ docker-compose.yml export-ignore
 .github export-ignore
 *.md export-ignore
 .gitattributes export-ignore
+# The Java DRI port and its fixture are a cross-check, not part of the deployed app.
+dri-java export-ignore
+parity export-ignore
