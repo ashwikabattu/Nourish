@@ -6,3 +6,5 @@
 .github
 *.md
 docker-compose.yml
+dri-java
+parity
